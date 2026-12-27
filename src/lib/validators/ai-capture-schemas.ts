@@ -62,7 +62,7 @@ const looseDestination = z.object({
 
 const looseLearningTrace = z.object({
     raw_extraction: z.record(z.string(), z.unknown()).nullish().catch(null).default(null),
-    applied_rule_ids: z.array(z.string().uuid()).nullish().catch([]).default([]),
+    applied_rule_ids: z.array(z.string().uuid()).catch([]),
 }).nullish().catch(null).default(null);
 
 /** The fields alone, without the unwrapping — exported for focused testing. */

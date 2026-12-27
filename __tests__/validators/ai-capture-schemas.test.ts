@@ -110,6 +110,23 @@ describe("ai-capture-schemas", () => {
         });
     });
 
+    it("debe coercionar applied_rule_ids null a []", () => {
+        const raw = {
+            type: "expense",
+            amount: 12,
+            learning_trace: {
+                raw_extraction: null,
+                applied_rule_ids: null,
+            },
+        };
+
+        const parsed = aiExtractionSchema.parse(raw);
+        expect(parsed.learning_trace).toEqual({
+            raw_extraction: null,
+            applied_rule_ids: [],
+        });
+    });
+
     it("debe degradar learning_trace no-objeto a null", () => {
         const raw = {
             type: "expense",
