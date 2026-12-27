@@ -104,6 +104,10 @@ export interface FinancialScannerTransaction extends BaseEntity {
      * parsea; aquí se conservan crudas como evidencia del origen.
      */
     accounts?: { type: string; account: string }[] | null;
+    /** Snapshot original del LLM antes de aplicar reglas de aprendizaje. */
+    rawExtraction?: Record<string, unknown> | null;
+    /** IDs de reglas de `financial_learning_rules` aplicadas al detectar este movimiento. */
+    appliedRuleIds?: string[];
     status: string;
 }
 
