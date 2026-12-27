@@ -1,4 +1,4 @@
-import { aiExtractionSchema, extractionFieldsSchema } from "@/lib/validators/ai-capture-schemas";
+import { aiExtractionSchema, extractionFieldsSchema, isEmptyExtraction } from "@/lib/validators/ai-capture-schemas";
 
 describe("ai-capture-schemas", () => {
     it("debe validar y parsear un payload enriquecido con source y destination", () => {
@@ -63,5 +63,74 @@ describe("ai-capture-schemas", () => {
         expect(parsed.institution_name).toBe("Farmacia");
         expect(parsed.source).toBeNull();
         expect(parsed.destination).toBeNull();
+    });
+
+    it("debe preservar learning_trace con raw_extraction y applied_rule_ids", () => {
+        const ruleId = "44444444-4444-4444-a444-444444444444";
+        const rawExtraction = {
+            merchant_name: "Supermaxi",
+            amount: 45.5,
+            category_name: "Alimentación",
+        };
+        const raw = {
+            success: true,
+            data: {
+                type: "expense",
+                amount: 45.5,
+                merchant_name: "Supermaxi",
+                learning_trace: {
+                    raw_extraction: rawExtraction,
+                    applied_rule_ids: [ruleId],
+                },
+            },
+        };
+
+        const parsed = aiExtractionSchema.parse(raw);
+        expect(parsed.learning_trace).toEqual({
+            raw_extraction: rawExtraction,
+            applied_rule_ids: [ruleId],
+        });
+    });
+
+    it("debe tolerar learning_trace malformado sin rechazar la extracción", () => {
+        const raw = {
+            type: "expense",
+            amount: 12,
+            learning_trace: {
+                raw_extraction: "not-an-object",
+                applied_rule_ids: ["not-a-uuid"],
+            },
+        };
+
+        const parsed = aiExtractionSchema.parse(raw);
+        expect(parsed.amount).toBe(12);
+        expect(parsed.learning_trace).toEqual({
+            raw_extraction: null,
+            applied_rule_ids: [],
+        });
+    });
+
+    it("debe degradar learning_trace no-objeto a null", () => {
+        const raw = {
+            type: "expense",
+            amount: 12,
+            learning_trace: "invalid-non-object",
+        };
+
+        const parsed = aiExtractionSchema.parse(raw);
+        expect(parsed.amount).toBe(12);
+        expect(parsed.learning_trace).toBeNull();
+    });
+
+    it("isEmptyExtraction devuelve true si el payload solo contiene learning_trace", () => {
+        const raw = {
+            learning_trace: {
+                raw_extraction: { merchant_name: "X" },
+                applied_rule_ids: [],
+            },
+        };
+
+        const parsed = aiExtractionSchema.parse(raw);
+        expect(isEmptyExtraction(parsed)).toBe(true);
     });
 });
