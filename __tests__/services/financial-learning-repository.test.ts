@@ -197,7 +197,7 @@ describe("FinancialLearningRuleRepository", () => {
         });
     });
 
-    it("Supabase findPersonalById devuelve null cuando no hay datos o hay error", async () => {
+    it("Supabase findPersonalById devuelve null cuando no hay datos y lanza error si Supabase devuelve error", async () => {
         const maybeSingleMock = jest
             .fn()
             .mockResolvedValueOnce({ data: null, error: null })
@@ -211,6 +211,6 @@ describe("FinancialLearningRuleRepository", () => {
 
         const repo = new SupabaseFinancialLearningRuleRepository();
         expect(await repo.findPersonalById(RULE_ID, USER_B)).toBeNull();
-        expect(await repo.findPersonalById(RULE_ID, USER_B)).toBeNull();
+        await expect(repo.findPersonalById(RULE_ID, USER_B)).rejects.toThrow("boom");
     });
 });

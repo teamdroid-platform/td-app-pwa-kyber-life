@@ -89,7 +89,10 @@ export class SupabaseFinancialLearningRuleRepository implements IFinancialLearni
             .eq("owner_user_id", userId)
             .maybeSingle();
 
-        if (error || !data) {
+        if (error) {
+            throw error;
+        }
+        if (!data) {
             return null;
         }
         return this.mapToEntity(data as FinancialLearningRuleRow);
