@@ -6,6 +6,7 @@ import {
 import { getBalanceScopeAction } from "@/app/actions/balance";
 import { getBankOverviewAction } from "@/app/actions/bank";
 import { getAllCycleStartDaysAction } from "@/app/actions/period-settings";
+import { getLearningRulesAction } from "@/app/actions/financial-learning";
 import { DEFAULT_BALANCE_MODE, DEFAULT_SHOW_RUNNING_BALANCE } from "@/domain/entities/balance";
 import { DEFAULT_CYCLE_START_DAY } from "@/domain/entities/period";
 import { SettingsDashboard } from "@/presentation/financial/components/settings/SettingsDashboard";
@@ -14,15 +15,26 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export default async function FinancialSettingsPage() {
-    const [institutions, institutionTypes, categories, scopeResult, bankOverviewResult, cyclesResult] =
-        await Promise.all([
-            getInstitutionsAction(),
-            getInstitutionTypesAction(),
-            getCategoriesAction(),
-            getBalanceScopeAction(),
-            getBankOverviewAction(),
-            getAllCycleStartDaysAction(),
-        ]);
+    const [
+        institutions,
+        institutionTypes,
+        categories,
+        scopeResult,
+        bankOverviewResult,
+        cyclesResult,
+        learningRulesResult,
+    ] = await Promise.all([
+        getInstitutionsAction(),
+        getInstitutionTypesAction(),
+        getCategoriesAction(),
+        getBalanceScopeAction(),
+        getBankOverviewAction(),
+        getAllCycleStartDaysAction(),
+        getLearningRulesAction().catch((error: unknown) => {
+            console.error("[financial-settings] Error loading learning rules:", error);
+            return { success: false as const, error: "No se pudieron cargar los aprendizajes" };
+        }),
+    ]);
 
     // Un fallo al leer bancos o el scope de balances no debe tumbar toda la
     // pantalla: las pestañas de instituciones y categorías siguen funcionando,
@@ -40,6 +52,7 @@ export default async function FinancialSettingsPage() {
     const financialCycleStartDay = cyclesResult.success
         ? cyclesResult.data.FINANCIAL
         : DEFAULT_CYCLE_START_DAY.FINANCIAL;
+    const learningRules = learningRulesResult.success ? learningRulesResult.data : [];
 
     return (
         <div className="w-full flex flex-col min-h-screen bg-background">
@@ -59,6 +72,7 @@ export default async function FinancialSettingsPage() {
                     bankAccounts={bankAccounts}
                     bankCards={bankCards}
                     financialCycleStartDay={financialCycleStartDay}
+                    initialLearningRules={learningRules}
                 />
             </div>
         </div>

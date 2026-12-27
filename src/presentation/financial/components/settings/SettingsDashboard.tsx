@@ -5,12 +5,14 @@ import { FinancialInstitution, FinancialInstitutionType, FinancialCategory } fro
 import type { BankInstitution } from "@/domain/entities/bank";
 import type { BankAccountWithBalance, BankCardWithDebt } from "@/application/services/bank-service";
 import type { BalanceMode, BalanceScopeRule } from "@/domain/entities/balance";
+import type { FinancialLearningRule } from "@/domain/entities/financial-learning";
 import { accountLabel, cardLabel } from "@/lib/bank-identity-label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InstitutionManager } from "./InstitutionManager";
 import { CategoryManager } from "./CategoryManager";
 import { BalanceScopeManager } from "./BalanceScopeManager";
-import { Building2, Tags, Scale, CalendarRange } from "lucide-react";
+import { LearningRulesManager } from "./LearningRulesManager";
+import { Building2, Tags, Scale, CalendarRange, Sparkles } from "lucide-react";
 import { PeriodSettingsManager } from "@/presentation/components/period/PeriodSettingsManager";
 
 interface SettingsDashboardProps {
@@ -24,6 +26,7 @@ interface SettingsDashboardProps {
     bankAccounts: BankAccountWithBalance[];
     bankCards: BankCardWithDebt[];
     financialCycleStartDay: number;
+    initialLearningRules?: FinancialLearningRule[];
 }
 
 /**
@@ -42,6 +45,7 @@ export function SettingsDashboard({
     bankAccounts,
     bankCards,
     financialCycleStartDay,
+    initialLearningRules = [],
 }: SettingsDashboardProps) {
     // Las etiquetas de cuenta/tarjeta se calculan al mostrar, no se guardan:
     // mismo criterio que el resto del módulo Bancos (ver bank-identity-label.ts).
@@ -60,7 +64,7 @@ export function SettingsDashboard({
 
     return (
         <Tabs defaultValue="institutions" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-8 bg-muted/50 p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-5 mb-8 bg-muted/50 p-1 rounded-xl">
                 <TabsTrigger value="institutions" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
                     <Building2 className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">Instituciones</span>
@@ -76,6 +80,10 @@ export function SettingsDashboard({
                 <TabsTrigger value="periods" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
                     <CalendarRange className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">Periodos</span>
+                </TabsTrigger>
+                <TabsTrigger value="learning" aria-label="Aprendizajes" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                    <Sparkles className="w-4 h-4" />
+                    <span className="hidden sm:inline font-medium">Aprendizajes</span>
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="institutions" className="mt-0">
@@ -96,6 +104,9 @@ export function SettingsDashboard({
             </TabsContent>
             <TabsContent value="periods" className="mt-0">
                 <PeriodSettingsManager scope="FINANCIAL" cycleStartDay={financialCycleStartDay} />
+            </TabsContent>
+            <TabsContent value="learning" className="mt-0">
+                <LearningRulesManager initialRules={initialLearningRules} />
             </TabsContent>
         </Tabs>
     );
