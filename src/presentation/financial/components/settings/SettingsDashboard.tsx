@@ -29,6 +29,8 @@ interface SettingsDashboardProps {
     initialLearningRules?: FinancialLearningRule[];
 }
 
+const EMPTY_LEARNING_RULES: FinancialLearningRule[] = [];
+
 /**
  * Aquí "institución" significa **comercio**: tienda, restaurante, servicio.
  * Las cuentas y tarjetas viven en el módulo Bancos, bajo el emisor que
@@ -45,7 +47,7 @@ export function SettingsDashboard({
     bankAccounts,
     bankCards,
     financialCycleStartDay,
-    initialLearningRules = [],
+    initialLearningRules = EMPTY_LEARNING_RULES,
 }: SettingsDashboardProps) {
     // Las etiquetas de cuenta/tarjeta se calculan al mostrar, no se guardan:
     // mismo criterio que el resto del módulo Bancos (ver bank-identity-label.ts).
@@ -65,25 +67,25 @@ export function SettingsDashboard({
     return (
         <Tabs defaultValue="institutions" className="w-full">
             <TabsList className="grid w-full grid-cols-5 mb-8 bg-muted/50 p-1 rounded-xl">
-                <TabsTrigger value="institutions" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                <TabsTrigger value="institutions" aria-label="Instituciones" title="Instituciones" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Building2 className="w-4 h-4" />
-                    <span className="hidden sm:inline font-medium">Instituciones</span>
+                    <span className="hidden md:inline font-medium">Instituciones</span>
                 </TabsTrigger>
-                <TabsTrigger value="categories" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                <TabsTrigger value="categories" aria-label="Categorías" title="Categorías" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Tags className="w-4 h-4" />
-                    <span className="hidden sm:inline font-medium">Categorías</span>
+                    <span className="hidden md:inline font-medium">Categorías</span>
                 </TabsTrigger>
-                <TabsTrigger value="balances" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                <TabsTrigger value="balances" aria-label="Balances" title="Balances" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Scale className="w-4 h-4" />
-                    <span className="hidden sm:inline font-medium">Balances</span>
+                    <span className="hidden md:inline font-medium">Balances</span>
                 </TabsTrigger>
-                <TabsTrigger value="periods" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                <TabsTrigger value="periods" aria-label="Periodos" title="Periodos" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <CalendarRange className="w-4 h-4" />
-                    <span className="hidden sm:inline font-medium">Periodos</span>
+                    <span className="hidden md:inline font-medium">Periodos</span>
                 </TabsTrigger>
-                <TabsTrigger value="learning" aria-label="Aprendizajes" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm py-2">
+                <TabsTrigger value="learning" aria-label="Aprendizajes" title="Aprendizajes" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Sparkles className="w-4 h-4" />
-                    <span className="hidden sm:inline font-medium">Aprendizajes</span>
+                    <span className="hidden md:inline font-medium">Aprendizajes</span>
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="institutions" className="mt-0">

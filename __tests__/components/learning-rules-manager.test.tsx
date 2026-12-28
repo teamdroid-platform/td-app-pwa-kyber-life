@@ -161,6 +161,11 @@ describe("LearningRulesManager", () => {
         expect(screen.getByText("Primax")).toBeInTheDocument();
         expect(screen.getByText(/Banco Pichincha •••• 9563/)).toBeInTheDocument();
         expect(screen.getByText(/Produbanco •••• 8361/)).toBeInTheDocument();
+
+        fireEvent.change(searchInput, { target: { value: "credito" } });
+        expect(screen.getByText(/Banco Pichincha •••• 9563/)).toBeInTheDocument();
+        expect(screen.queryByText("Primax")).not.toBeInTheDocument();
+        expect(screen.queryByText(/Produbanco •••• 8361/)).not.toBeInTheDocument();
     });
 
     it("ejecuta undoLearningRuleAction con suppress al confirmar en AlertDialog y muestra conteos en toast", async () => {

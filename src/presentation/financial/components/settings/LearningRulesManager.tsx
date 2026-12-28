@@ -45,6 +45,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
     formatLearningRule,
+    normalizeSearchText,
     type LearningRuleDisplay,
 } from "@/presentation/financial/lib/learning-rule-display";
 
@@ -160,6 +161,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
     const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+    const [confirmOpen, setConfirmOpen] = useState(false);
     const [confirmTarget, setConfirmTarget] = useState<ConfirmDialogTarget | null>(null);
     const [sinceDialogOpen, setSinceDialogOpen] = useState(false);
     const [sinceLocal, setSinceLocal] = useState<string>(() => hoursAgoLocal(24));
@@ -179,7 +181,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
         for (const rule of rules) {
             if (rule.status === "ACTIVE") active += 1;
             else if (rule.status === "PENDING_CONFIRMATION") pending += 1;
-            else inactive += 1;
+            else if (rule.status === "SUPPRESSED" || rule.status === "DISABLED") inactive += 1;
         }
         return { active, pending, inactive };
     }, [rules]);
@@ -190,7 +192,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
     );
 
     const filteredRules = useMemo(() => {
-        const needle = searchQuery.trim().toLowerCase();
+        const needle = normalizeSearchText(searchQuery.trim());
         return formattedRules.filter(({ rule, display }) => {
             if (typeFilter !== "ALL" && rule.ruleType !== typeFilter) return false;
             if (statusFilter === "ACTIVE" && rule.status !== "ACTIVE") return false;
@@ -222,10 +224,15 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
         setSinceDialogOpen(true);
     };
 
+    const openConfirmDialog = (target: ConfirmDialogTarget) => {
+        setConfirmTarget(target);
+        setConfirmOpen(true);
+    };
+
     const handleConfirmRuleUndo = async () => {
         if (!confirmTarget || isMutating) return;
         const { rule, action } = confirmTarget;
-        setConfirmTarget(null);
+        setConfirmOpen(false);
         setPendingAction({ kind: "rule", ruleId: rule.id, mode: action });
 
         try {
@@ -557,7 +564,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
                                                                 size="xs"
                                                                 disabled={isMutating}
                                                                 onClick={() =>
-                                                                    setConfirmTarget({
+                                                                    openConfirmDialog({
                                                                         rule,
                                                                         display,
                                                                         action: "revert_previous",
@@ -584,7 +591,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
                                                             size="xs"
                                                             disabled={isMutating}
                                                             onClick={() =>
-                                                                setConfirmTarget({
+                                                                openConfirmDialog({
                                                                     rule,
                                                                     display,
                                                                     action: "suppress",
@@ -639,12 +646,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
                 </>
             )}
 
-            <AlertDialog
-                open={confirmTarget !== null}
-                onOpenChange={(open) => {
-                    if (!open) setConfirmTarget(null);
-                }}
-            >
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent className="bg-bg-secondary border-border-base text-text-primary">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
@@ -744,7 +746,7 @@ export function LearningRulesManager({ initialRules }: LearningRulesManagerProps
                                 checked={suppressCreated}
                                 disabled={isMutating}
                                 onCheckedChange={(checked) => setSuppressCreated(checked === true)}
-                                className="mt-0.5"
+                                className="mt-0.5 border-border-strong"
                             />
                             <Label
                                 htmlFor="suppress-created-checkbox"

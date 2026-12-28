@@ -197,4 +197,24 @@ describe("formatLearningRule", () => {
 
         expect(singleContradiction.tags).toContain("Desactivada por auto-freno (1 contradicción)");
     });
+
+    it("extrae mask con regex /mask:([^|]+)/ cuando no es el último segmento y normaliza acentos en searchableText", () => {
+        const display = formatLearningRule(
+            baseRule({
+                ruleType: "ACCOUNT_MAPPING",
+                patternKey: "acct_mask|mask:0361|role:origen",
+                matchCriteria: { level: "mask_alias" },
+                resolutionPayload: {
+                    target_kind: "card",
+                    bank_name: "Banco Pichincha",
+                    card_type: "credit",
+                    last_four: "9563",
+                },
+            }),
+        );
+
+        expect(display.rawLabel).toBe("Máscara •••• 0361");
+        expect(display.searchableText).toContain("credito");
+        expect(display.searchableText).toContain("correccion de digitos");
+    });
 });

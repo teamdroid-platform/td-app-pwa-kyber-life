@@ -38,6 +38,13 @@ const STATUS_META: Record<
     DISABLED: { label: "Desactivada", tone: "disabled" },
 };
 
+export function normalizeSearchText(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+}
+
 function readString(obj: Record<string, unknown>, key: string): string | null {
     const val = obj[key];
     return typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
@@ -99,7 +106,9 @@ export function formatLearningRule(rule: FinancialLearningRule): LearningRuleDis
             rawLabel,
             resolvedTitle,
             tags,
-            searchableText: `${rawLabel} ${resolvedTitle} ${rule.patternKey} ${tags.join(" ")}`.toLowerCase(),
+            searchableText: normalizeSearchText(
+                `${rawLabel} ${resolvedTitle} ${rule.patternKey} ${tags.join(" ")}`,
+            ),
         };
     }
 
@@ -109,7 +118,8 @@ export function formatLearningRule(rule: FinancialLearningRule): LearningRuleDis
     const isMaskAlias = rule.patternKey.startsWith("acct_mask|");
     const isLevel2 = rule.patternKey.startsWith("acct_default|");
 
-    const cleanedMask = (rawMask ?? rule.patternKey.split("mask:")[1] ?? "")
+    const patternMask = rule.patternKey.match(/mask:([^|]+)/)?.[1] ?? "";
+    const cleanedMask = (rawMask ?? patternMask)
         .replace(/^[•*\s]+/, "")
         .trim();
 
@@ -163,6 +173,8 @@ export function formatLearningRule(rule: FinancialLearningRule): LearningRuleDis
         rawLabel,
         resolvedTitle,
         tags,
-        searchableText: `${rawLabel} ${resolvedTitle} ${rule.patternKey} ${tags.join(" ")}`.toLowerCase(),
+        searchableText: normalizeSearchText(
+            `${rawLabel} ${resolvedTitle} ${rule.patternKey} ${tags.join(" ")}`,
+        ),
     };
 }
