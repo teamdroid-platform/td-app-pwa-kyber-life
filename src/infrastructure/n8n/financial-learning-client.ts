@@ -136,12 +136,18 @@ async function postMutation<TResponse extends MutationResponseEnvelope>(
         throw new Error(readErrorMessage(detail, response.status));
     }
 
-    let data: TResponse;
+    let rawData: unknown;
     try {
-        data = (await response.json()) as TResponse;
+        rawData = await response.json();
     } catch {
         throw new Error("El servicio de aprendizaje devolvió una respuesta ilegible.");
     }
+
+    if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
+        throw new Error("El servicio de aprendizaje devolvió una respuesta ilegible.");
+    }
+
+    const data = rawData as TResponse;
 
     if (data.success === false) {
         const reported = nonEmptyString(data.message) ?? nonEmptyString(data.error);

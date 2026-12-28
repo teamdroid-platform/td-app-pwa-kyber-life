@@ -65,8 +65,8 @@ export async function undoLearningRuleAction(
             validated.ruleId,
             validated.action,
         );
-        const rules = await financialLearningService.getPersonalRules(userId);
         revalidateLearningPaths();
+        const rules = await financialLearningService.getPersonalRules(userId);
 
         return { success: true, data: { result, rules } };
     } catch (error) {
@@ -87,8 +87,8 @@ export async function undoLearningSinceAction(
             sinceIso,
             validated.suppressCreated,
         );
-        const rules = await financialLearningService.getPersonalRules(userId);
         revalidateLearningPaths();
+        const rules = await financialLearningService.getPersonalRules(userId);
 
         return { success: true, data: { result, rules } };
     } catch (error) {
@@ -104,8 +104,8 @@ export async function rehabilitateLearningRuleAction(
         const userId = await requireUserId();
 
         await financialLearningService.rehabilitateRule(userId, validated.ruleId);
-        const rules = await financialLearningService.getPersonalRules(userId);
         revalidateLearningPaths();
+        const rules = await financialLearningService.getPersonalRules(userId);
 
         return { success: true, data: { rules } };
     } catch (error) {

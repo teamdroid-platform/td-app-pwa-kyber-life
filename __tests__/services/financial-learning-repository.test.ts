@@ -1,11 +1,18 @@
 import { InMemoryFinancialLearningRuleRepository } from "@/infrastructure/repositories/financial-learning-in-memory";
 import { SupabaseFinancialLearningRuleRepository } from "@/infrastructure/repositories/supabase/supabase-financial-learning-rule-repository";
+import { SupabaseFinancialScannerTransactionRepository } from "@/infrastructure/repositories/supabase/supabase-financial-scanner-transaction-repository";
+import type { FinancialScannerTransaction } from "@/domain/entities/financial";
 import type { FinancialLearningRule } from "@/domain/entities/financial-learning";
 
 jest.mock("@/infrastructure/supabase/service-role", () => ({
     createServiceRoleClient: jest.fn(),
 }));
 
+jest.mock("@/infrastructure/supabase/server", () => ({
+    createClient: jest.fn(),
+}));
+
+import { createClient } from "@/infrastructure/supabase/server";
 import { createServiceRoleClient } from "@/infrastructure/supabase/service-role";
 
 const USER_A = "11111111-1111-4111-a111-111111111111";
@@ -212,5 +219,142 @@ describe("FinancialLearningRuleRepository", () => {
         const repo = new SupabaseFinancialLearningRuleRepository();
         expect(await repo.findPersonalById(RULE_ID, USER_B)).toBeNull();
         await expect(repo.findPersonalById(RULE_ID, USER_B)).rejects.toThrow("boom");
+    });
+});
+
+function mockServerClientReturn(client: { from: jest.Mock }): void {
+    jest.mocked(createClient).mockResolvedValue(
+        client as unknown as Awaited<ReturnType<typeof createClient>>,
+    );
+}
+
+describe("SupabaseFinancialScannerTransactionRepository learning column compatibility", () => {
+    const TX_ID = "33333333-3333-4333-a333-333333333333";
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it("reads raw_extraction and applied_rule_ids in findById", async () => {
+        const singleMock = jest.fn().mockResolvedValue({
+            data: {
+                id: TX_ID,
+                owner_user_id: USER_A,
+                execution_id: "exec-1",
+                hash: "hash-1",
+                amount: "42.50",
+                currency: "USD",
+                merchant: "PRIMAX",
+                date: "2026-12-27T10:00:00.000Z",
+                type: "EXPENSE",
+                category: "Combustible",
+                description: "Compra",
+                summary: null,
+                related_transaction_hint: null,
+                origin_id: "gmail-1",
+                origin_stats: null,
+                accounts: [],
+                raw_extraction: { merchant: "PRIMAX ECUADOR" },
+                applied_rule_ids: [RULE_ID],
+                status: "DETECTED",
+                created_at: "2026-12-27T10:00:00.000Z",
+                updated_at: "2026-12-27T10:00:00.000Z",
+            },
+            error: null,
+        });
+        const eqMock = jest.fn().mockReturnValue({ single: singleMock });
+        const selectMock = jest.fn().mockReturnValue({ eq: eqMock });
+        const fromMock = jest.fn().mockReturnValue({ select: selectMock });
+        mockServerClientReturn({ from: fromMock });
+
+        const repo = new SupabaseFinancialScannerTransactionRepository();
+        const found = await repo.findById(TX_ID);
+
+        expect(fromMock).toHaveBeenCalledWith("financial_scanner_transactions");
+        expect(found?.rawExtraction).toEqual({ merchant: "PRIMAX ECUADOR" });
+        expect(found?.appliedRuleIds).toEqual([RULE_ID]);
+    });
+
+    it("does not send raw_extraction or applied_rule_ids in update()", async () => {
+        const singleMock = jest.fn().mockResolvedValue({
+            data: {
+                id: TX_ID,
+                owner_user_id: USER_A,
+                status: "CONFIRMED",
+                created_at: "2026-12-27T10:00:00.000Z",
+                updated_at: "2026-12-27T10:05:00.000Z",
+            },
+            error: null,
+        });
+        const selectMock = jest.fn().mockReturnValue({ single: singleMock });
+        const eqMock = jest.fn().mockReturnValue({ select: selectMock });
+        const updateMock = jest.fn().mockReturnValue({ eq: eqMock });
+        const fromMock = jest.fn().mockReturnValue({ update: updateMock });
+        mockServerClientReturn({ from: fromMock });
+
+        const entity: FinancialScannerTransaction = {
+            id: TX_ID,
+            ownerUserId: USER_A,
+            status: "CONFIRMED",
+            rawExtraction: { merchant: "PRIMAX ECUADOR" },
+            appliedRuleIds: [RULE_ID],
+            createdAt: "2026-12-27T10:00:00.000Z",
+            updatedAt: "2026-12-27T10:05:00.000Z",
+            isDeleted: false,
+        };
+
+        const repo = new SupabaseFinancialScannerTransactionRepository();
+        const updated = await repo.update(entity);
+
+        expect(updateMock).toHaveBeenCalledTimes(1);
+        const sentRow = updateMock.mock.calls[0][0] as Record<string, unknown>;
+        expect(sentRow).not.toHaveProperty("raw_extraction");
+        expect(sentRow).not.toHaveProperty("applied_rule_ids");
+        expect(sentRow.status).toBe("CONFIRMED");
+        expect(updated.rawExtraction).toBeNull();
+        expect(updated.appliedRuleIds).toEqual([]);
+    });
+
+    it("omits raw_extraction and applied_rule_ids in create() when undefined and includes them when defined", async () => {
+        const singleMock = jest.fn().mockResolvedValue({
+            data: {
+                id: TX_ID,
+                owner_user_id: USER_A,
+                status: "DETECTED",
+                created_at: "2026-12-27T10:00:00.000Z",
+                updated_at: "2026-12-27T10:00:00.000Z",
+            },
+            error: null,
+        });
+        const selectMock = jest.fn().mockReturnValue({ single: singleMock });
+        const insertMock = jest.fn().mockReturnValue({ select: selectMock });
+        const fromMock = jest.fn().mockReturnValue({ insert: insertMock });
+        mockServerClientReturn({ from: fromMock });
+
+        const baseEntity: FinancialScannerTransaction = {
+            id: TX_ID,
+            ownerUserId: USER_A,
+            status: "DETECTED",
+            createdAt: "2026-12-27T10:00:00.000Z",
+            updatedAt: "2026-12-27T10:00:00.000Z",
+            isDeleted: false,
+        };
+
+        const repo = new SupabaseFinancialScannerTransactionRepository();
+        await repo.create(baseEntity);
+
+        const omittedRow = insertMock.mock.calls[0][0] as Record<string, unknown>;
+        expect(omittedRow).not.toHaveProperty("raw_extraction");
+        expect(omittedRow).not.toHaveProperty("applied_rule_ids");
+
+        await repo.create({
+            ...baseEntity,
+            rawExtraction: { merchant: "PRIMAX" },
+            appliedRuleIds: [RULE_ID],
+        });
+
+        const includedRow = insertMock.mock.calls[1][0] as Record<string, unknown>;
+        expect(includedRow.raw_extraction).toEqual({ merchant: "PRIMAX" });
+        expect(includedRow.applied_rule_ids).toEqual([RULE_ID]);
     });
 });

@@ -51,8 +51,8 @@ export class SupabaseFinancialScannerTransactionRepository implements IFinancial
             origin_id: entity.originId,
             origin_stats: entity.originStats,
             accounts: entity.accounts ?? null,
-            raw_extraction: entity.rawExtraction ?? null,
-            applied_rule_ids: entity.appliedRuleIds ?? [],
+            ...(entity.rawExtraction !== undefined ? { raw_extraction: entity.rawExtraction } : {}),
+            ...(entity.appliedRuleIds !== undefined ? { applied_rule_ids: entity.appliedRuleIds } : {}),
             status: entity.status,
         };
     }
@@ -113,8 +113,6 @@ export class SupabaseFinancialScannerTransactionRepository implements IFinancial
         if (entity.originId !== undefined) rowData.origin_id = entity.originId;
         if (entity.originStats !== undefined) rowData.origin_stats = entity.originStats;
         if (entity.accounts !== undefined) rowData.accounts = entity.accounts;
-        if (entity.rawExtraction !== undefined) rowData.raw_extraction = entity.rawExtraction;
-        if (entity.appliedRuleIds !== undefined) rowData.applied_rule_ids = entity.appliedRuleIds;
         if (entity.status !== undefined) rowData.status = entity.status;
 
         const { data, error } = await supabase

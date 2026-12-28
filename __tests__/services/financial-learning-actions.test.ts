@@ -348,6 +348,18 @@ describe("financial-learning Server Actions", () => {
             expect(mockUndoRule).not.toHaveBeenCalled();
             expect(mockRevalidatePath).not.toHaveBeenCalled();
         });
+
+        it("revalidates settings and scans even if getPersonalRules throws after undoRule succeeds", async () => {
+            mockUndoRule.mockResolvedValue(undoResponse);
+            mockGetPersonalRules.mockRejectedValueOnce(new Error("reload failed"));
+
+            const result = await undoLearningRuleAction({ ruleId: RULE_ID });
+
+            expect(result).toEqual({ success: false, error: "reload failed" });
+            expect(mockUndoRule).toHaveBeenCalledWith(USER_ID, RULE_ID, "suppress");
+            expect(mockRevalidatePath).toHaveBeenCalledWith("/financial/settings");
+            expect(mockRevalidatePath).toHaveBeenCalledWith("/financial/scans");
+        });
     });
 
     describe("undoLearningSinceAction", () => {

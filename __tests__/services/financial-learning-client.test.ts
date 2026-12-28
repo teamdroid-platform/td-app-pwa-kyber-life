@@ -259,6 +259,33 @@ describe("FinancialLearningWebhookClient", () => {
                 }),
             ).rejects.toThrow("No hay versión previa para revertir.");
         });
+
+        it.each<[string, unknown]>([
+            ["null", null],
+            ["primitive boolean", true],
+            ["array", [{ success: false }]],
+        ])(
+            "throws readable error when HTTP 200 returns non-object JSON (%s)",
+            async (_label, body) => {
+                process.env.N8N_LEARNING_UNDO_WEBHOOK_URL = "https://n8n.test/webhook/learning/undo";
+                global.fetch = jest.fn().mockResolvedValue({
+                    ok: true,
+                    status: 200,
+                    json: async () => body,
+                }) as unknown as typeof fetch;
+
+                const client = new FinancialLearningWebhookClient();
+
+                await expect(
+                    client.undo({
+                        mode: "rule",
+                        ruleId: RULE_ID,
+                        action: "suppress",
+                        triggeredByUserId: USER_ID,
+                    }),
+                ).rejects.toThrow("El servicio de aprendizaje devolvió una respuesta ilegible.");
+            },
+        );
     });
 
     describe("rehabilitate", () => {

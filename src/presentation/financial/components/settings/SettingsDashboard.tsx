@@ -67,23 +67,23 @@ export function SettingsDashboard({
     return (
         <Tabs defaultValue="institutions" className="w-full">
             <TabsList className="grid w-full grid-cols-5 mb-8 bg-muted/50 p-1 rounded-xl">
-                <TabsTrigger value="institutions" aria-label="Instituciones" title="Instituciones" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
+                <TabsTrigger value="institutions" aria-label="Instituciones" title="Instituciones" className="flex min-w-0 items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Building2 className="w-4 h-4" />
                     <span className="hidden md:inline font-medium">Instituciones</span>
                 </TabsTrigger>
-                <TabsTrigger value="categories" aria-label="Categorías" title="Categorías" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
+                <TabsTrigger value="categories" aria-label="Categorías" title="Categorías" className="flex min-w-0 items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Tags className="w-4 h-4" />
                     <span className="hidden md:inline font-medium">Categorías</span>
                 </TabsTrigger>
-                <TabsTrigger value="balances" aria-label="Balances" title="Balances" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
+                <TabsTrigger value="balances" aria-label="Balances" title="Balances" className="flex min-w-0 items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Scale className="w-4 h-4" />
                     <span className="hidden md:inline font-medium">Balances</span>
                 </TabsTrigger>
-                <TabsTrigger value="periods" aria-label="Periodos" title="Periodos" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
+                <TabsTrigger value="periods" aria-label="Periodos" title="Periodos" className="flex min-w-0 items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <CalendarRange className="w-4 h-4" />
                     <span className="hidden md:inline font-medium">Periodos</span>
                 </TabsTrigger>
-                <TabsTrigger value="learning" aria-label="Aprendizajes" title="Aprendizajes" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
+                <TabsTrigger value="learning" aria-label="Aprendizajes" title="Aprendizajes" className="flex min-w-0 items-center gap-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm px-2 md:px-3 py-2">
                     <Sparkles className="w-4 h-4" />
                     <span className="hidden md:inline font-medium">Aprendizajes</span>
                 </TabsTrigger>

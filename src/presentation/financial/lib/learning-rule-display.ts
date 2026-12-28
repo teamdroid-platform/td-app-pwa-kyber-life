@@ -129,11 +129,12 @@ export function formatLearningRule(rule: FinancialLearningRule): LearningRuleDis
             ? `${bankHint || "Banco"} (por defecto)`
             : [bankHint, rawMask].filter(Boolean).join(" · ") || rule.patternKey;
 
+    const normalizedCardType = payload.card_type?.toLowerCase();
     const kindLabel =
         payload.target_kind === "card"
-            ? payload.card_type === "credit"
+            ? normalizedCardType === "credit"
                 ? "Tarjeta Crédito"
-                : payload.card_type === "debit"
+                : normalizedCardType === "debit"
                     ? "Tarjeta Débito"
                     : "Tarjeta"
             : "Cuenta";

@@ -217,4 +217,36 @@ describe("formatLearningRule", () => {
         expect(display.searchableText).toContain("credito");
         expect(display.searchableText).toContain("correccion de digitos");
     });
+
+    it("normaliza card_type en mayúsculas (CREDIT / DEBIT) al formatear tarjetas", () => {
+        const creditDisplay = formatLearningRule(
+            baseRule({
+                ruleType: "ACCOUNT_MAPPING",
+                patternKey: "acct|bank:pichincha|role:origen|mask:4411",
+                matchCriteria: { level: 1, raw_mask: "4411", bank_hint: "Banco Pichincha" },
+                resolutionPayload: {
+                    target_kind: "card",
+                    bank_name: "Banco Pichincha",
+                    card_type: "CREDIT",
+                    last_four: "9563",
+                },
+            }),
+        );
+        const debitDisplay = formatLearningRule(
+            baseRule({
+                ruleType: "ACCOUNT_MAPPING",
+                patternKey: "acct|bank:produbanco|role:origen|mask:0361",
+                matchCriteria: { level: 1, raw_mask: "0361", bank_hint: "Produbanco" },
+                resolutionPayload: {
+                    target_kind: "card",
+                    bank_name: "Produbanco",
+                    card_type: "DEBIT",
+                    last_four: "8361",
+                },
+            }),
+        );
+
+        expect(creditDisplay.resolvedTitle).toBe("Tarjeta Crédito Banco Pichincha •••• 9563");
+        expect(debitDisplay.resolvedTitle).toBe("Tarjeta Débito Produbanco •••• 8361");
+    });
 });
