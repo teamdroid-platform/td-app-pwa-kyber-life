@@ -195,6 +195,21 @@ describe("mapInboxTransactionAction learning integration", () => {
         expect(mockRunInBackground).not.toHaveBeenCalled();
         expect(mockSendScannerConfirmationFeedback).not.toHaveBeenCalled();
     });
+
+    it("resolves immediately without blocking even when the learning ingest endpoint hangs", async () => {
+        mockGetScannerTransactionById.mockResolvedValue(baseScannerTx);
+        mockMapAndConfirmTransaction.mockResolvedValue(baseConfirmedTx);
+        // Never-resolving promise simulates an unresponsive / hung n8n endpoint.
+        mockSendScannerConfirmationFeedback.mockReturnValue(new Promise<void>(() => {}));
+
+        const result = await mapInboxTransactionAction({
+            scannerTransactionId: SCANNER_TX_ID,
+            description: "Compra de combustible",
+        });
+
+        expect(result).toEqual({ success: true, data: baseConfirmedTx });
+        expect(mockRunInBackground).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe("createTransactionAction learning integration", () => {
@@ -272,6 +287,22 @@ describe("createTransactionAction learning integration", () => {
 
         expect(mockRunInBackground).not.toHaveBeenCalled();
         expect(mockSendAiCaptureFeedback).not.toHaveBeenCalled();
+    });
+
+    it("resolves AI capture save immediately without blocking even when the learning ingest endpoint hangs", async () => {
+        mockCreateTransaction.mockResolvedValue(baseConfirmedTx);
+        mockSendAiCaptureFeedback.mockReturnValue(new Promise<void>(() => {}));
+
+        const result = await createTransactionAction({
+            ...baseInput,
+            originStats: {
+                source: "AI_VOICE",
+                extraction: sampleExtraction,
+            },
+        });
+
+        expect(result).toEqual({ success: true, data: baseConfirmedTx });
+        expect(mockRunInBackground).toHaveBeenCalledTimes(1);
     });
 });
 

@@ -208,12 +208,19 @@ describe("FinancialLearningWebhookClient", () => {
             ).rejects.toThrow(/configurado/i);
         });
 
-        it("throws readable error from JSON message/error on HTTP failure", async () => {
+        it("throws readable error from JSON message/error on HTTP failure and masks unavailable gateway/inactive webhook errors", async () => {
             process.env.N8N_LEARNING_UNDO_WEBHOOK_URL = "https://n8n.test/webhook/learning/undo";
             global.fetch = jest.fn().mockResolvedValueOnce({
                 ok: false,
                 status: 404,
                 text: async () => JSON.stringify({ message: "Regla no encontrada." }),
+            }).mockResolvedValueOnce({
+                ok: false,
+                status: 404,
+                text: async () => JSON.stringify({
+                    code: 404,
+                    message: 'The requested webhook "POST learning/undo" is not registered.',
+                }),
             }).mockResolvedValueOnce({
                 ok: false,
                 status: 400,
@@ -222,6 +229,10 @@ describe("FinancialLearningWebhookClient", () => {
                 ok: false,
                 status: 502,
                 text: async () => "Bad Gateway",
+            }).mockResolvedValueOnce({
+                ok: false,
+                status: 503,
+                text: async () => "Service Unavailable",
             }) as unknown as typeof fetch;
 
             const client = new FinancialLearningWebhookClient();
@@ -233,8 +244,36 @@ describe("FinancialLearningWebhookClient", () => {
             };
 
             await expect(client.undo(request)).rejects.toThrow("Regla no encontrada.");
+            await expect(client.undo(request)).rejects.toThrow(/no está disponible temporalmente/i);
             await expect(client.undo(request)).rejects.toThrow("Parámetro inválido.");
-            await expect(client.undo(request)).rejects.toThrow(/502/);
+            await expect(client.undo(request)).rejects.toThrow(/no está disponible temporalmente/i);
+            await expect(client.undo(request)).rejects.toThrow(/no está disponible temporalmente/i);
+        });
+
+        it("translates cross-realm TimeoutError, network errors, and invalid URLs into friendly Spanish messages", async () => {
+            process.env.N8N_LEARNING_UNDO_WEBHOOK_URL = "https://n8n.test/webhook/learning/undo";
+            const timeoutErr = new Error("The operation timed out");
+            timeoutErr.name = "TimeoutError";
+            const connResetErr = Object.assign(new Error("socket hang up"), {
+                cause: { code: "ECONNRESET" },
+            });
+            global.fetch = jest.fn()
+                .mockRejectedValueOnce(timeoutErr)
+                .mockRejectedValueOnce(connResetErr) as unknown as typeof fetch;
+
+            const client = new FinancialLearningWebhookClient();
+            const request = {
+                mode: "rule" as const,
+                ruleId: RULE_ID,
+                action: "suppress" as const,
+                triggeredByUserId: USER_ID,
+            };
+
+            await expect(client.undo(request)).rejects.toThrow(/tardó demasiado/i);
+            await expect(client.undo(request)).rejects.toThrow(/no se pudo conectar/i);
+
+            process.env.N8N_LEARNING_UNDO_WEBHOOK_URL = "not-a-valid-url";
+            await expect(client.undo(request)).rejects.toThrow(/URL del servicio de aprendizaje no es válida/i);
         });
 
         it("throws readable error when response has { success: false }", async () => {

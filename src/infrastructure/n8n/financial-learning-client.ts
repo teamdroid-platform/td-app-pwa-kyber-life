@@ -77,6 +77,18 @@ export interface IFinancialLearningWebhookClient {
 const INGEST_TIMEOUT_MS = 10_000;
 const MUTATION_TIMEOUT_MS = 15_000;
 
+const SERVICE_UNAVAILABLE_MESSAGE =
+    "El servicio de aprendizaje no está disponible temporalmente. Tus transacciones y ajustes siguen funcionando con normalidad.";
+
+const NETWORK_ERROR_CODES = new Set([
+    "ECONNREFUSED",
+    "ENOTFOUND",
+    "ECONNRESET",
+    "ETIMEDOUT",
+    "EHOSTUNREACH",
+    "UND_ERR_CONNECT_TIMEOUT",
+]);
+
 interface MutationResponseEnvelope {
     success?: unknown;
     message?: unknown;
@@ -87,11 +99,33 @@ function nonEmptyString(value: unknown): string | null {
     return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
+function isValidHttpUrl(raw: string): boolean {
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
 function readErrorMessage(bodyText: string, fallbackStatus: number): string {
+    if (fallbackStatus === 502 || fallbackStatus === 503 || fallbackStatus === 504) {
+        console.warn(
+            `[financial-learning] webhook unavailable (${fallbackStatus}): ${bodyText.slice(0, 200)}`,
+        );
+        return SERVICE_UNAVAILABLE_MESSAGE;
+    }
+
     try {
         const parsed = JSON.parse(bodyText) as { message?: unknown; error?: unknown };
         const message = nonEmptyString(parsed?.message) ?? nonEmptyString(parsed?.error);
-        if (message) return message;
+        if (message) {
+            if (fallbackStatus === 404 && /webhook.*not registered/i.test(message)) {
+                console.warn(`[financial-learning] webhook not registered (404): ${message}`);
+                return SERVICE_UNAVAILABLE_MESSAGE;
+            }
+            return message;
+        }
     } catch {
         // Non-JSON error body; fall back to HTTP status message.
     }
@@ -99,16 +133,18 @@ function readErrorMessage(bodyText: string, fallbackStatus: number): string {
 }
 
 function describeTransportError(error: unknown): Error {
-    if (error instanceof DOMException && error.name === "TimeoutError") {
+    const errorName = (error as { name?: unknown } | null)?.name;
+    if (errorName === "TimeoutError" || errorName === "AbortError") {
         return new Error("El servicio de aprendizaje tardó demasiado en responder. Intenta de nuevo.");
     }
     const causeCode = (error as { cause?: { code?: string } } | null)?.cause?.code;
     if (
-        causeCode === "ECONNREFUSED" ||
-        causeCode === "ENOTFOUND" ||
+        (typeof causeCode === "string" && NETWORK_ERROR_CODES.has(causeCode)) ||
         (error instanceof Error && error.message === "fetch failed")
     ) {
-        return new Error("No se pudo conectar con el servicio de aprendizaje. Verifica que esté en línea.");
+        return new Error(
+            "No se pudo conectar con el servicio de aprendizaje. Tus transacciones y ajustes siguen funcionando con normalidad.",
+        );
     }
     if (error instanceof Error) return error;
     return new Error("Error inesperado al comunicarse con el servicio de aprendizaje.");
@@ -119,6 +155,10 @@ async function postMutation<TResponse extends MutationResponseEnvelope>(
     body: unknown,
     fallbackFailureMessage: string,
 ): Promise<TResponse> {
+    if (!isValidHttpUrl(url)) {
+        throw new Error("La URL del servicio de aprendizaje no es válida.");
+    }
+
     let response: Response;
     try {
         response = await fetch(url, {
@@ -167,6 +207,10 @@ export class FinancialLearningWebhookClient implements IFinancialLearningWebhook
         if (!url) {
             return { sent: false, skipped: true };
         }
+        if (!isValidHttpUrl(url)) {
+            console.warn("[financial-learning] invalid N8N_LEARNING_INGEST_WEBHOOK_URL; skipping ingest.");
+            return { sent: false, skipped: false };
+        }
 
         try {
             const response = await fetch(url, {
@@ -184,6 +228,7 @@ export class FinancialLearningWebhookClient implements IFinancialLearningWebhook
                 return { sent: false, skipped: false };
             }
 
+            await response.body?.cancel().catch(() => {});
             return { sent: true, skipped: false };
         } catch (error) {
             console.warn("[financial-learning] ingest webhook unreachable:", error);
