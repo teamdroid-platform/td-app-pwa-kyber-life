@@ -60,6 +60,11 @@ const looseDestination = z.object({
     last_four: looseString,
 }).nullish().catch(null).default(null);
 
+const looseLearningTrace = z.object({
+    raw_extraction: z.record(z.string(), z.unknown()).nullish().catch(null).default(null),
+    applied_rule_ids: z.array(z.string().uuid()).catch([]),
+}).nullish().catch(null).default(null);
+
 /** The fields alone, without the unwrapping — exported for focused testing. */
 export const extractionFieldsSchema = z.object({
     type: looseString,
@@ -80,6 +85,7 @@ export const extractionFieldsSchema = z.object({
     notes: looseString,
     source: looseSource,
     destination: looseDestination,
+    learning_trace: looseLearningTrace,
 });
 
 const EXTRACTION_KEYS = [
@@ -150,6 +156,8 @@ export const aiExtractionSchema = z.preprocess(unwrapExtractionPayload, extracti
 
 /** The extractor's answer, validated but not yet translated to form values. */
 export type AiExtraction = z.infer<typeof extractionFieldsSchema>;
+
+export type AiLearningTrace = NonNullable<AiExtraction["learning_trace"]>;
 
 /**
  * The failure some workflows report in the body while still answering 200.

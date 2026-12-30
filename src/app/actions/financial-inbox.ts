@@ -1,6 +1,7 @@
 "use server";
 
-import { financialInboxService } from "@/infrastructure/container";
+import { financialInboxService, financialLearningService } from "@/infrastructure/container";
+import { runInBackground } from "@/lib/background-task";
 import { createClient } from "@/infrastructure/supabase/server";
 import {
     mapInboxTransactionSchema,
@@ -62,12 +63,28 @@ export async function mapInboxTransactionAction(data: Record<string, unknown>) {
         const validated = mapInboxTransactionSchema.parse(data);
         const userId = await getAuthUserId();
 
+        const scannerTx = await financialInboxService
+            .getScannerTransactionById(validated.scannerTransactionId, userId)
+            .catch(() => null);
+
         const result = await financialInboxService.mapAndConfirmTransaction({
             ...stripNulls(validated),
             userId,
         });
         
         revalidatePath("/financial/scans");
+
+        if (scannerTx) {
+            runInBackground(() =>
+                financialLearningService.sendScannerConfirmationFeedback({
+                    userId,
+                    scannerTx,
+                    confirmedTx: result,
+                    submittedCategoryName: validated.categoryName ?? null,
+                    submittedInstitutionName: validated.institutionName ?? null,
+                }),
+            );
+        }
         
         return { success: true, data: result };
     } catch (error) {
