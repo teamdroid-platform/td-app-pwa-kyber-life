@@ -34,6 +34,8 @@ import {
     InMemoryBankIdentityMergeRepository,
     InMemoryBankCardPaymentRepository,
 } from "./repositories/bank-in-memory";
+import { InMemoryFinancialLearningRuleRepository } from "./repositories/financial-learning-in-memory";
+import { FinancialLearningWebhookClient } from "./n8n/financial-learning-client";
 import { seedRepositories } from "./seed/seed-data";
 import { randomUUID } from "crypto";
 
@@ -66,7 +68,8 @@ import {
     SupabaseBankCardStatementRepository,
     SupabaseBankMovementRepository,
     SupabaseBankNumberObservationRepository,
-    SupabaseBalanceSettingsRepository
+    SupabaseBalanceSettingsRepository,
+    SupabaseFinancialLearningRuleRepository
 } from "./repositories/supabase"; // Need to create this index or import individually
 import { SupabasePeriodSettingsRepository } from "./repositories/supabase/supabase-period-settings-repository";
 import { SupabaseBankIdentityMergeRepository } from "./repositories/supabase/supabase-bank-identity-merge-repository";
@@ -167,6 +170,10 @@ export const bankIdentityMergeRepository = singleton("bankIdentityMergeRepo", ()
 
 export const notificationRepository = singleton("notificationRepo", () => isSupabase ? new SupabaseNotificationRepository() : new InMemoryNotificationRepository());
 export const pushSubscriptionRepository = singleton("pushSubscriptionRepo", () => isSupabase ? new SupabasePushSubscriptionRepository() : new InMemoryPushSubscriptionRepository());
+export const financialLearningRuleRepository = singleton("financialLearningRuleRepo", () => isSupabase
+    ? new SupabaseFinancialLearningRuleRepository()
+    : new InMemoryFinancialLearningRuleRepository());
+export const financialLearningWebhookClient = new FinancialLearningWebhookClient();
 
 // Services
 import { AuthService } from "@/application/services/auth-service";
@@ -186,6 +193,7 @@ import { NotificationService } from "@/application/services/notification-service
 import { PushSubscriptionService } from "@/application/services/push-subscription-service";
 import { BalanceService } from "@/application/services/balance-service";
 import { PeriodSettingsService } from "@/application/services/period-settings-service";
+import { FinancialLearningService } from "@/application/services/financial-learning-service";
 
 export const authService = new AuthService(userRepository, passwordResetTokenRepository);
 export const userService = new UserService(userRepository);
@@ -238,6 +246,17 @@ export const balanceService = new BalanceService(
 );
 export const periodSettingsService = new PeriodSettingsService(periodSettingsRepository);
 export const financialSettingsService = new FinancialSettingsService(financialInstitutionTypeRepository, financialInstitutionRepository, financialCategoryRepository, financialTransactionRepository);
+export const financialLearningService = new FinancialLearningService(
+    financialLearningRuleRepository,
+    financialLearningWebhookClient,
+    {
+        bankCardRepo: bankCardRepository,
+        bankAccountRepo: bankAccountRepository,
+        bankInstitutionRepo: bankInstitutionRepository,
+        categoryRepo: financialCategoryRepository,
+        institutionRepo: financialInstitutionRepository,
+    },
+);
 export const notificationService = new NotificationService(notificationRepository);
 export const pushSubscriptionService = new PushSubscriptionService(pushSubscriptionRepository);
 export const masterDataService = new MasterDataService(supermarketRepository, categoryRepository, unitRepository);

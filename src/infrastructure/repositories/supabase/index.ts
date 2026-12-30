@@ -28,3 +28,4 @@ export * from './supabase-bank-statement-repository';
 export * from './supabase-bank-movement-repository';
 export * from './supabase-bank-observation-repository';
 export * from './supabase-balance-settings-repository';
+export * from './supabase-financial-learning-rule-repository';

@@ -24,6 +24,8 @@ export class SupabaseFinancialScannerTransactionRepository implements IFinancial
             originId: row.origin_id,
             originStats: row.origin_stats,
             accounts: row.accounts ?? null,
+            rawExtraction: row.raw_extraction ?? null,
+            appliedRuleIds: Array.isArray(row.applied_rule_ids) ? row.applied_rule_ids : [],
             status: row.status,
             createdAt: row.created_at,
             updatedAt: row.updated_at,
@@ -49,6 +51,8 @@ export class SupabaseFinancialScannerTransactionRepository implements IFinancial
             origin_id: entity.originId,
             origin_stats: entity.originStats,
             accounts: entity.accounts ?? null,
+            ...(entity.rawExtraction !== undefined ? { raw_extraction: entity.rawExtraction } : {}),
+            ...(entity.appliedRuleIds !== undefined ? { applied_rule_ids: entity.appliedRuleIds } : {}),
             status: entity.status,
         };
     }

@@ -1,6 +1,7 @@
 "use server";
 
-import { financialTransactionService } from "@/infrastructure/container";
+import { financialLearningService, financialTransactionService } from "@/infrastructure/container";
+import { runInBackground } from "@/lib/background-task";
 import { requireUserId } from "@/infrastructure/supabase/auth-user";
 import { normalizeTransactionSort } from "@/domain/pagination";
 import {
@@ -187,6 +188,27 @@ export async function createTransactionAction(data: Record<string, unknown>) {
             description,
             ownerUserId: userId,
         });
+
+        const originSource = validated.originStats?.source;
+        const rawExtraction = validated.originStats?.extraction;
+        if (
+            (originSource === "AI_TEXT" || originSource === "AI_VOICE") &&
+            typeof rawExtraction === "object" &&
+            rawExtraction !== null &&
+            !Array.isArray(rawExtraction)
+        ) {
+            const extractionRecord = rawExtraction as Record<string, unknown>;
+            runInBackground(() =>
+                financialLearningService.sendAiCaptureFeedback({
+                    userId,
+                    extraction: extractionRecord,
+                    confirmedTx: result,
+                    submittedCategoryName: validated.categoryName ?? null,
+                    submittedInstitutionName: validated.institutionName ?? null,
+                }),
+            );
+        }
+
         return { success: true, data: result };
     } catch (error) {
         if (error instanceof z.ZodError) {
